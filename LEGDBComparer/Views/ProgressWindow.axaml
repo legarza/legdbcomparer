@@ -1,0 +1,15 @@
+<Window Icon="/Assets/app.ico" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LEGDBComparer.ViewModels"
+        x:Class="LEGDBComparer.Views.ProgressWindow"
+        x:DataType="vm:ProgressViewModel"
+        Title="{Binding Title}"
+        Width="440" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="24" Spacing="10">
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" MinHeight="36" />
+        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" Height="14" />
+        <TextBlock Text="{Binding Percent, StringFormat='{}{0:0}%'}" HorizontalAlignment="Center" FontWeight="SemiBold" />
+        <Button Content="Cancel" Command="{Binding CancelCommand}" HorizontalAlignment="Right" MinWidth="90" />
+    </StackPanel>
+</Window>

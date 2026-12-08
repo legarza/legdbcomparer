@@ -1,0 +1,85 @@
+<Window Icon="/Assets/app.ico" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LEGDBComparer.ViewModels"
+        xmlns:m="using:LEGDBComparer.Models"
+        x:Class="LEGDBComparer.Views.ConnectionWindow"
+        x:DataType="vm:ConnectionViewModel"
+        Title="{Binding Title}"
+        Width="560" MinWidth="460" SizeToContent="Height" CanResize="True"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="24" Spacing="8">
+        <TextBlock Text="Connection history" Classes="section" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" PlaceholderText="(select a saved connection)"
+                      ItemsSource="{Binding History}" SelectedItem="{Binding SelectedHistory}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:DbConnectionConfig">
+                        <TextBlock Text="{Binding DisplayText}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Grid.Column="1" Content="Delete" Command="{Binding DeleteHistoryCommand}"
+                    IsEnabled="{Binding SelectedHistory, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+
+        <Separator Margin="0,4" />
+
+        <TextBlock Text="Name (optional)" Classes="section" Margin="0,6,0,0" />
+        <TextBox Text="{Binding Alias}" PlaceholderText="e.g. Production, Staging" MaxLength="40" />
+        <TextBlock Text="Color" Classes="section" Margin="0,6,0,0" />
+        <ListBox ItemsSource="{Binding Colors}" SelectedItem="{Binding SelectedColor}" Background="Transparent" Padding="0">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="3" />
+                    <Setter Property="MinHeight" Value="0" />
+                </Style>
+            </ListBox.Styles>
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="2" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="m:ColorOption">
+                    <Border Width="24" Height="24" CornerRadius="12" Background="{Binding Brush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                            ToolTip.Tip="{Binding Name}">
+                        <TextBlock Text="✕" FontSize="10" Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   IsVisible="{Binding IsNone}" />
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <TextBlock Text="Server" Classes="section" Margin="0,6,0,0" />
+        <TextBox Text="{Binding Server}" PlaceholderText="localhost\SQLEXPRESS  /  host,1433" />
+        <CheckBox Content="Windows Authentication" IsChecked="{Binding UseWindowsAuth}" />
+        <TextBlock Text="Username" Classes="section" Margin="0,6,0,0" />
+        <TextBox Text="{Binding Username}" IsEnabled="{Binding UseSqlAuth}" />
+        <TextBlock Text="Password" Classes="section" Margin="0,6,0,0" />
+        <TextBox Text="{Binding Password}" PasswordChar="*" IsEnabled="{Binding UseSqlAuth}" />
+        <CheckBox Content="Remember password" IsChecked="{Binding RememberPassword}" IsEnabled="{Binding UseSqlAuth}" />
+        <TextBlock Text="Database" Classes="section" Margin="0,6,0,0" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" IsEditable="True"
+                      ItemsSource="{Binding Databases}" Text="{Binding Database}"
+                      PlaceholderText="Type a name or load the list" />
+            <Button Grid.Column="1" Content="Load Databases" Command="{Binding LoadDatabasesCommand}" IsEnabled="{Binding !IsBusy}" />
+        </Grid>
+
+        <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" MinHeight="20"
+                   Classes.error="{Binding StatusIsError}">
+            <TextBlock.Styles>
+                <Style Selector="TextBlock.error">
+                    <Setter Property="Foreground" Value="#E53935" />
+                </Style>
+            </TextBlock.Styles>
+        </TextBlock>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Test Connection" Command="{Binding TestConnectionCommand}" IsEnabled="{Binding !IsBusy}" />
+            <Button Content="Save and Use" Classes="accent" Command="{Binding SaveAndUseCommand}" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

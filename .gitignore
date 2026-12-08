@@ -55,3 +55,57 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# JetBrains Rider / IntelliJ (per-user IDE state)
+.idea/
+*.iml
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.DotSettings.user
+_ReSharper*/
+*.ncrunch*
+
+# Publish output
+publish/
+PublishOutput/
+*.pubxml.user
+
+# App runtime data (connection history, DataProtection keys) - never commit
+connections.json
+keys/
+
+# Secrets and certificates
+*.pfx
+*.p12
+*.snk
+*.pem
+*.key
+.env.*
+secrets.json
+appsettings.*.local.json
+
+# Claude Code local (personal) settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# OS files
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.swp
+
+# Office/editor lock files (contain user and machine names)
+.~lock.*#
+~$*
+*.swp

@@ -1,0 +1,251 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LEGDBComparer.ViewModels"
+        xmlns:m="using:LEGDBComparer.Models"
+        xmlns:conv="using:LEGDBComparer.Converters"
+        xmlns:svc="using:LEGDBComparer.Services"
+        x:Class="LEGDBComparer.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/app.ico"
+        Title="LEGDBComparer - SQL Server Schema &amp; Data Sync"
+        Width="1300" Height="820" MinWidth="900" MinHeight="560">
+
+    <DockPanel>
+        <!-- Shared header: Source -> Target -->
+        <Border DockPanel.Dock="Top" Classes="bar" BorderThickness="0,0,0,1">
+            <Grid RowDefinitions="Auto,Auto">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto,*" ColumnSpacing="12" Margin="16,12">
+                    <Border Grid.Column="0" Classes="card" Padding="0" ClipToBounds="True">
+                        <Grid ColumnDefinitions="6,*">
+                            <Border Grid.Column="0" Background="{Binding SourceAccent}" />
+                            <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="14,10">
+                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Source (changes are read from here)" Classes="section" />
+                                    <TextBlock Text="{Binding SourceTitle}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
+                                               ToolTip.Tip="{Binding SourceSummary}" />
+                                    <TextBlock Text="{Binding SourceDetail}" Classes="caption" TextTrimming="CharacterEllipsis"
+                                               IsVisible="{Binding SourceDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Select Source..." Command="{Binding SelectSourceCommand}"
+                                        IsEnabled="{Binding NotBusy}" VerticalAlignment="Center" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <Button Grid.Column="1" Command="{Binding SwapConnectionsCommand}" VerticalAlignment="Center"
+                            ToolTip.Tip="Swap Source and Target and clear the comparison results">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Width="14" Height="14" Data="M6.5 3 2 7.5 6.5 12 7.6 10.9 5 8.2H14V6.8H5L7.6 4.1ZM17.5 20 22 15.5 17.5 11 16.4 12.1 19 14.8H10V16.2H19L16.4 18.9Z" />
+                            <TextBlock Text="Swap" />
+                        </StackPanel>
+                    </Button>
+
+                    <Border Grid.Column="2" Classes="card" Padding="0" ClipToBounds="True">
+                        <Grid ColumnDefinitions="6,*">
+                            <Border Grid.Column="0" Background="{Binding TargetAccent}" />
+                            <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="14,10">
+                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Target (changes are written here)" Classes="section" />
+                                    <TextBlock Text="{Binding TargetTitle}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
+                                               ToolTip.Tip="{Binding TargetSummary}" />
+                                    <TextBlock Text="{Binding TargetDetail}" Classes="caption" TextTrimming="CharacterEllipsis"
+                                               IsVisible="{Binding TargetDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Select Target..." Command="{Binding SelectTargetCommand}"
+                                        IsEnabled="{Binding NotBusy}" VerticalAlignment="Center" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+                <ProgressBar Grid.Row="1" IsIndeterminate="True" IsVisible="{Binding IsBusy}" MinHeight="3" Height="3" />
+            </Grid>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom" Classes="bar" Padding="16,6" BorderThickness="0,1,0,0">
+            <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" Classes="caption" Opacity="0.85" />
+        </Border>
+
+        <TabControl Padding="0">
+            <!-- ═════════ TAB 1: DATA ═════════ -->
+            <TabItem Header="Compare Data" IsEnabled="{Binding HasConnections}">
+                <DockPanel Margin="16,12,16,12">
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,0,0,12">
+                        <WrapPanel Grid.Column="0" Classes="toolbar" ItemSpacing="8" LineSpacing="8">
+                            <Button Content="Compare Data" Classes="accent" Command="{Binding CompareDataCommand}" />
+                            <TextBlock Text="Filter:" VerticalAlignment="Center" Margin="8,0,0,0" />
+                            <ComboBox ItemsSource="{Binding DataFilters}" SelectedItem="{Binding DataFilter}" MinWidth="170" />
+                            <Button Content="Select All" Command="{Binding SelectAllDataCommand}" />
+                            <Button Content="Select None" Command="{Binding SelectNoneDataCommand}" />
+                            <TextBlock Text="{Binding DataSummaryText}" VerticalAlignment="Center" Opacity="0.7" Margin="8,0,0,0" />
+                        </WrapPanel>
+                        <WrapPanel Grid.Column="1" Classes="toolbar" ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
+                            <Button Content="View SQL Script" Command="{Binding ViewDataScriptCommand}" />
+                            <Button Content="Apply Data Changes to Target" Classes="accent" Command="{Binding ApplyDataCommand}" />
+                        </WrapPanel>
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" MinWidth="300" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="3*" MinWidth="360" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- master -->
+                        <ListBox Grid.Column="0" Classes="panel" ItemsSource="{Binding FilteredTables}" SelectedItem="{Binding SelectedTable}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="m:TableDataSummary">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" MinWidth="0" />
+                                        <StackPanel Grid.Column="1" Spacing="2">
+                                            <TextBlock Text="{Binding TableName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <WrapPanel>
+                                                <TextBlock Text="{Binding NewInSourceCount, StringFormat='+{0} new'}" Foreground="#43A047" FontSize="12" Margin="0,0,12,0" />
+                                                <TextBlock Text="{Binding ModifiedCount, StringFormat='~{0} modified'}" Foreground="#FB8C00" FontSize="12" Margin="0,0,12,0" />
+                                                <TextBlock Text="{Binding DeletedFromSourceCount, StringFormat='-{0} deleted'}" Foreground="#E53935" FontSize="12" Margin="0,0,12,0" />
+                                                <TextBlock Text="{Binding IdenticalCount, StringFormat='={0} identical'}" Foreground="#9E9E9E" FontSize="12" />
+                                            </WrapPanel>
+                                            <TextBlock Text="{Binding Status}" FontSize="11" Opacity="0.7" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+                        <!-- detail -->
+                        <DockPanel Grid.Column="2">
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding SelectedTable.TableName, FallbackValue='(select a table)'}"
+                                       Classes="title" Margin="2,0,0,8" TextTrimming="CharacterEllipsis" />
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,86,2*,3*" ColumnSpacing="8" Margin="11,0,11,4">
+                                <Border Grid.Column="0" Width="20" />
+                                <TextBlock Grid.Column="1" Text="Change" Classes="columnHeader" />
+                                <TextBlock Grid.Column="2" Text="Primary key" Classes="columnHeader" />
+                                <TextBlock Grid.Column="3" Text="Column changes" Classes="columnHeader" />
+                            </Grid>
+                            <ListBox Classes="panel" ItemsSource="{Binding SelectedTable.Differences}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="m:RowDifference">
+                                        <Grid ColumnDefinitions="Auto,86,2*,3*" ColumnSpacing="8">
+                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Top" MinWidth="20" Width="20" />
+                                            <TextBlock Grid.Column="1" Text="{Binding DiffType}" FontWeight="SemiBold"
+                                                       Foreground="{Binding DiffType, Converter={x:Static conv:StatusBrushConverter.Instance}}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding PrimaryKeyValue}" TextWrapping="Wrap" />
+                                            <TextBlock Grid.Column="3" Text="{Binding ColumnChangesText}" TextWrapping="Wrap" FontSize="12" Opacity="0.85" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ═════════ TAB 2: SCHEMA ═════════ -->
+            <TabItem Header="Compare Schema" IsEnabled="{Binding HasConnections}">
+                <DockPanel Margin="16,12,16,12">
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,0,0,12">
+                        <WrapPanel Grid.Column="0" Classes="toolbar" ItemSpacing="8" LineSpacing="8">
+                            <Button Content="Compare Schema" Classes="accent" Command="{Binding CompareSchemaCommand}" />
+                            <TextBlock Text="Type:" VerticalAlignment="Center" Margin="8,0,0,0" />
+                            <ComboBox ItemsSource="{Binding TypeFilters}" SelectedItem="{Binding TypeFilter}" MinWidth="140" />
+                            <TextBlock Text="Status:" VerticalAlignment="Center" />
+                            <ComboBox ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding StatusFilter}" MinWidth="160" />
+                            <Button Content="Select All" Command="{Binding SelectAllSchemaCommand}" />
+                            <Button Content="Select None" Command="{Binding SelectNoneSchemaCommand}" />
+                            <TextBlock Text="{Binding SchemaSummaryText}" VerticalAlignment="Center" Opacity="0.7" Margin="8,0,0,0" />
+                        </WrapPanel>
+                        <WrapPanel Grid.Column="1" Classes="toolbar" ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
+                            <Button Content="View SQL Script" Command="{Binding ViewSchemaScriptCommand}" />
+                            <Button Content="Apply Schema Changes to Target" Classes="accent" Command="{Binding ApplySchemaCommand}" />
+                        </WrapPanel>
+                    </Grid>
+
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="28,110,3*,140,4*" ColumnSpacing="8" Margin="11,0,11,4">
+                        <TextBlock Grid.Column="1" Text="Type" Classes="columnHeader" />
+                        <TextBlock Grid.Column="2" Text="Name" Classes="columnHeader" />
+                        <TextBlock Grid.Column="3" Text="Status" Classes="columnHeader" />
+                        <TextBlock Grid.Column="4" Text="Details" Classes="columnHeader" />
+                    </Grid>
+
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="3*" MinHeight="140" />
+                            <RowDefinition Height="8" />
+                            <RowDefinition Height="2*" MinHeight="140" />
+                        </Grid.RowDefinitions>
+
+                        <ListBox Grid.Row="0" Classes="panel" ItemsSource="{Binding FilteredSchema}" SelectedItem="{Binding SelectedSchemaItem}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="m:SchemaComparisonResult">
+                                    <Grid ColumnDefinitions="28,110,3*,140,4*" ColumnSpacing="8">
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Top" MinWidth="0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding TypeLabel}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding ObjectName}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Status}" FontWeight="SemiBold"
+                                                   Foreground="{Binding Status, Converter={x:Static conv:StatusBrushConverter.Instance}}" />
+                                        <TextBlock Grid.Column="4" Text="{Binding Details}" TextWrapping="Wrap" FontSize="12" Opacity="0.85" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+
+                        <DockPanel Grid.Row="2">
+                            <WrapPanel DockPanel.Dock="Top" ItemSpacing="14" LineSpacing="2" Margin="2,0,0,6">
+                                <TextBlock Text="{Binding SelectedSchemaItem.ObjectName, FallbackValue='(select an object to see its comparison)'}" Classes="title" />
+                                <TextBlock Text="Green: Source only" Foreground="#43A047" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Text="Red: Target only" Foreground="#E53935" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Text="Orange: changed line" Foreground="#FB8C00" FontSize="12" VerticalAlignment="Center" />
+                            </WrapPanel>
+                            <TabControl>
+                                <TabItem Header="Differences (Source vs Target)">
+                                    <DockPanel>
+                                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,1,*" Margin="0,4,0,4">
+                                            <TextBlock Grid.Column="0" Text="Source" Classes="columnHeader" Margin="40,0,0,0" />
+                                            <TextBlock Grid.Column="2" Text="Target" Classes="columnHeader" Margin="40,0,0,0" />
+                                        </Grid>
+                                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding DiffRows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="svc:SideBySideRow">
+                                                        <Grid ColumnDefinitions="*,1,*">
+                                                            <Grid Grid.Column="0" ColumnDefinitions="36,*"
+                                                                  Background="{Binding LeftKind, Converter={x:Static conv:DiffBrushConverter.Instance}, ConverterParameter=bg}">
+                                                                <TextBlock Text="{Binding LeftNoText}" HorizontalAlignment="Right" Margin="0,0,6,0" Opacity="0.5"
+                                                                           FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding LeftText}" TextWrapping="Wrap"
+                                                                           FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                                                           Foreground="{Binding LeftKind, Converter={x:Static conv:DiffBrushConverter.Instance}}" />
+                                                            </Grid>
+                                                            <Border Grid.Column="1" Background="#40808080" />
+                                                            <Grid Grid.Column="2" ColumnDefinitions="36,*"
+                                                                  Background="{Binding RightKind, Converter={x:Static conv:DiffBrushConverter.Instance}, ConverterParameter=bg}">
+                                                                <TextBlock Text="{Binding RightNoText}" HorizontalAlignment="Right" Margin="0,0,6,0" Opacity="0.5"
+                                                                           FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding RightText}" TextWrapping="Wrap"
+                                                                           FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                                                           Foreground="{Binding RightKind, Converter={x:Static conv:DiffBrushConverter.Instance}}" />
+                                                            </Grid>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </DockPanel>
+                                </TabItem>
+                                <TabItem Header="Sync Script">
+                                    <TextBox Text="{Binding SelectedSchemaScript, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
+                                             FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                                </TabItem>
+                            </TabControl>
+                        </DockPanel>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>
