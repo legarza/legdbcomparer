@@ -8,8 +8,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Title>SQL Server Data and Schema Comparer</Title>
-    <Authors>Luis Garza</Authors>
     <Description>Compare SQL Server Data and Schema</Description>
+    <Copyright>Copyright 2026 LEGDBComparer contributors</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
   </PropertyGroup>
 
   <ItemGroup>
