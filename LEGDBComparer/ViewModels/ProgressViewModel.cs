@@ -6,9 +6,10 @@ using LEGDBComparer.Services;
 
 namespace LEGDBComparer.ViewModels;
 
-public partial class ProgressViewModel : ViewModelBase
+public partial class ProgressViewModel : ViewModelBase, IDisposable
 {
     private readonly CancellationTokenSource _cts = new();
+    private bool _disposed;
 
     public ProgressViewModel(string title)
     {
@@ -31,10 +32,18 @@ public partial class ProgressViewModel : ViewModelBase
     [RelayCommand]
     public void Cancel()
     {
-        if (_cts.IsCancellationRequested) return;
+        if (_disposed || _cts.IsCancellationRequested) return;
         Message = "Cancelling...";
         _cts.Cancel();
     }
 
     public void Close() => CloseRequested?.Invoke();
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        CloseRequested = null;
+        _cts.Dispose();
+    }
 }

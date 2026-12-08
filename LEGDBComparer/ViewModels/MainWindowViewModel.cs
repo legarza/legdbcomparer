@@ -164,7 +164,7 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>Runs work behind a modal with percent progress and a Cancel button.</summary>
     private async Task<bool> RunWithProgressAsync(string title, Func<IProgress<ProgressInfo>, CancellationToken, Task> work)
     {
-        var vm = new ProgressViewModel(title);
+        using var vm = new ProgressViewModel(title);
         IsBusy = true;
         var dialogTask = _dialogs.ShowProgressAsync(vm);
         Exception? error = null;
